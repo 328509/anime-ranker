@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>anime ranking thingy</title>
+<style>
+:root{--bg:#14121c;--panel:#1e1b2b;--line:#322d47;--tx:#f1eefb;--mute:#9a93b8;--pink:#ff6b9d;--blue:#5cc8ff;--gold:#ffc857;--red:#ff5d5d}
+@media (prefers-color-scheme: light){:root{--bg:#f6f3fc;--panel:#fff;--line:#ddd6ee;--tx:#201a33;--mute:#6f6890}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Trebuchet MS","Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+h1{margin:0}
+h1 button{background:none;border:0;padding:0;font-size:20px;font-weight:800;letter-spacing:.3px}
+h1 button:hover{color:var(--pink)}
+nav{display:flex;gap:6px}
+button,select,input{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--pink)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+nav button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.row input{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.g8{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--line)}
+.card .t{padding:6px 8px;font-size:13px}.card .t small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{position:absolute;top:6px;right:6px;width:26px;height:26px;padding:0!important;background:#000b!important;color:#fff!important;border:0!important;border-radius:50%}
+.x:hover{background:var(--red)!important}
+.card.sel{outline:3px solid var(--pink)}
+.pick-card{cursor:pointer}
+h2{font-size:16px;margin:20px 0 10px}
+.mute{color:var(--mute)}
+.shows{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.bar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:4px 10px 4px 4px}
+.bar img{width:30px;height:42px;object-fit:cover;border-radius:4px;background:var(--line)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:14px 0}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.side img{width:100%;max-height:52vh;object-fit:contain;border-radius:8px;background:var(--line)}
+.side h3{margin:10px 0 2px;font-size:20px}
+.pick{width:100%;margin-top:10px;font-size:17px;padding:12px;background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.side:last-child .pick{background:var(--blue);border-color:var(--blue);color:#0b1020}
+.rm{width:100%;margin-top:8px;color:var(--red)}
+.mid{display:flex;justify-content:center;gap:10px;margin:16px 0}
+.mid button{padding:10px 24px;font-weight:700;background:var(--gold);border-color:var(--gold);color:#201a33}
+.res{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.res img{width:56px;height:76px;object-fit:cover;border-radius:6px;background:var(--line)}
+.res .n{font-size:24px;font-weight:800;min-width:56px;color:var(--pink)}
+.res .n.top{color:var(--gold)}
+.res div:nth-child(3){flex:1}
+.rmb{padding:4px 9px;color:var(--red)}
+.pod .rmb{margin-bottom:6px}.res small{color:var(--mute)}
+.opt{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.opt input{width:auto}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:10px 0 24px}
+.pod{flex:1;max-width:240px;text-align:center}
+.pod img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:3px solid var(--c);background:var(--line)}
+.pod b{display:block;margin:6px 0 2px}.pod small{display:block;margin-bottom:6px}
+.step{height:var(--h);background:var(--c);border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#201a33}
+@media(max-width:760px){.g8{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:460px){.g8{grid-template-columns:repeat(3,1fr)}.duel{gap:8px}.side{padding:8px}.side h3{font-size:16px}.pick{font-size:14px}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1><button id="home" title="Back to your pool">Character Ranker</button></h1>
+  <nav>
+    <button data-tab="pool" class="on">Pool (<span id="cnt">0</span>)</button>
+    <button data-tab="rank">Rank</button>
+    <button data-tab="res">Rankings</button>
+  </nav>
+</header>
+<main>
+<section id="pool">
+  <div class="row">
+    <select id="src"><option value="char">Character</option><option value="show">Show / game</option></select>
+    <select id="api"><option value="al">AniList (anime)</option><option value="ac">ACDB (gacha / games)</option></select>
+    <input id="q" placeholder="e.g. Kita Ikuyo" autocomplete="off">
+    <button id="go">Search</button>
+    <button id="clrq" title="Clear search" aria-label="Clear search">✕</button>
+  </div>
+  <div id="out"></div>
+  <h2>Add your own <span class="mute">(anything not found by search)</span></h2>
+  <div class="row">
+    <input id="cn" placeholder="Name">
+    <input id="ci" placeholder="Image URL (right-click an image, copy image address)">
+    <input id="cs" placeholder="From (optional)">
+    <button id="ca">Add</button>
+  </div>
+  <h2>Your pool <button id="clr" style="float:right;padding:4px 10px">Clear all</button></h2>
+  <div class="row"><button id="xp">Export pool (JSON)</button><button id="ip">Import pool</button><input type="file" id="ipf" accept=".json,application/json" class="hide"><span class="mute">Export includes your comparison data, so importing restores your progress.</span></div>
+  <div id="poolgrid" class="grid"></div>
+</section>
+
+<section id="rank" class="hide">
+  <div class="row"><button id="undo">↶ Undo (<span id="uc">0</span>)</button> <span class="mute">or press U / Ctrl+Z</span></div>
+  <label class="opt"><input type="checkbox" id="slow"> Slow mode <span class="mute">(compare every pair, no shortcuts from earlier answers)</span></label>
+  <div id="duel"></div>
+</section>
+
+<section id="res" class="hide">
+  <div class="row">
+    <button id="undo2">↶ Undo last answer</button>
+    <button id="copy">Copy list</button>
+    <select id="xn"><option value="10">Top 10</option><option value="30">Top 30</option><option value="50">Top 50</option><option value="0">All</option></select>
+    <label class="opt" style="margin:0"><input type="checkbox" id="xc"> + comparison data</label>
+    <button id="xr">Export ranking (JSON)</button>
+    <button id="rst">Reset scores</button>
+  </div>
+  <div id="list"></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMG=c=>`src="${esc(c.img)}" ${c.fb?`data-fb="${esc(c.fb)}" onerror="fbk(this)"`:''}`;
+function fbk(i){const f=i.dataset.fb;if(f&&i.src!==f)i.src=f;else i.onerror=null}
+const imgCache=new Map(),pq=[];let pa=0;
+function load1(c){return new Promise(res=>{
+  const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>res();
+  i.onerror=()=>{if(c.fb&&c.img!==c.fb){c.img=c.fb;c.fb='';i.onerror=()=>res();i.src=c.img}else res()}; /* full-size guess failed: remember the working thumbnail */
+  i.src=c.img;imgCache.set(c.id,i);
+})}
+function pump(){while(pa<4&&pq.length){const c=pq.shift();if(imgCache.has(c.id))continue;pa++;load1(c).then(()=>{pa--;pump()})}}
+function preload(c,hi){
+  if(typeof Image==='undefined'||!c.img||imgCache.has(c.id))return;
+  if(hi)load1(c);else{pq.push(c);pump()}
+}
+let S={pool:[],played:[],beats:{},slow:false};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('charRanker')))}catch(e){}
+let played=new Set(S.played);
+let hist=S.hist||[],force=null;
+const pushH=h=>{hist.push(h);if(hist.length>3000)hist.shift()};
+const save=()=>{try{S.played=[...played];S.hist=hist;localStorage.setItem('charRanker',JSON.stringify(S))}catch(e){}};
+
+async function gql(query,variables){
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables})});
+  const j=await r.json();
+  if(j.errors)throw new Error(j.errors[0].message);
+  return j.data;
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+function show(t){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['pool','rank','res'].forEach(id=>$('#'+id).classList.toggle('hide',id!==t));
+  if(t==='rank')nextPair();
+  if(t==='res')renderRes();
+}
+$('#home').onclick=()=>{clearSearch();show('pool')};
+
+/* ---------- pool ---------- */
+const inPool=id=>S.pool.some(c=>c.id===String(id));
+function add(c){
+  if(inPool(c.id))return;
+  S.pool.push({id:String(c.id),name:c.name,img:c.img,fb:c.fb||'',src:c.src||'',elo:1000,n:0});preload(c);
+}
+function removeChar(c,pair){
+  pushH({t:'x',c:JSON.parse(JSON.stringify(c)),i:S.pool.indexOf(c),b:JSON.stringify(S.beats),pair:pair?[pair[0].id,pair[1].id]:null});
+  const id=c.id,kids=S.beats[id]||[];
+  for(const p in S.beats)if(S.beats[p].includes(id)){
+    kids.forEach(k=>{if(k!==p&&!S.beats[p].includes(k))S.beats[p].push(k)});
+    S.beats[p]=S.beats[p].filter(x=>x!==id);
+  }
+  delete S.beats[id];S.pool=S.pool.filter(x=>x!==c);
+}
+const poolNodes=new Map();
+function renderPool(){
+  $('#cnt').textContent=S.pool.length;
+  const g=$('#poolgrid');
+  if(!S.pool.length){poolNodes.clear();g.innerHTML='<p class="mute">Nothing here yet. Search for a character or a whole show above.</p>';save();return}
+  if(g.firstElementChild&&!g.firstElementChild.dataset.id)g.innerHTML='';
+  const keep=new Set(S.pool.map(c=>c.id));
+  poolNodes.forEach((n,id)=>{if(!keep.has(id)){n.remove();poolNodes.delete(id)}});
+  S.pool.forEach((c,i)=>{
+    let n=poolNodes.get(c.id);
+    if(!n){
+      n=document.createElement('div');n.className='card';n.dataset.id=c.id;
+      n.innerHTML=`<img ${IMG(c)} alt="" loading="lazy" referrerpolicy="no-referrer"><button class="x" data-del="${esc(c.id)}" title="Remove from pool" aria-label="Remove ${esc(c.name)}">×</button><div class="t">${esc(c.name)}<small>${esc(c.src)}</small></div>`;
+      poolNodes.set(c.id,n);
+    }
+    if(g.children[i]!==n)g.insertBefore(n,g.children[i]||null);
+  });
+  save();
+}
+$('#poolgrid').onclick=e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  const c=S.pool.find(x=>x.id===id);if(c)removeChar(c);renderPool();
+};
+$('#clr').onclick=()=>{if(S.pool.length&&confirm('Remove everyone from the pool?')){S.pool=[];S.beats={};hist=[];played.clear();renderPool()}};
+
+/* ---------- search sources ---------- */
+const MODE=()=>({'char|al':'char','show|al':'show','char|ac':'acchar','show|ac':'actitle'})[$('#src').value+'|'+$('#api').value];
+const PH={char:'e.g. Kita Ikuyo',show:'e.g. Bocchi the Rock',acchar:'e.g. Furina, Raiden Shogun',actitle:'e.g. Genshin Impact, Blue Archive'};
+$('#src').onchange=$('#api').onchange=()=>{$('#q').placeholder=PH[MODE()]};
+
+let view=null;const sel=new Map();
+function clearSearch(){view=null;sel.clear();$('#out').innerHTML='';$('#q').value=''}
+$('#clrq').onclick=clearSearch;
+
+function setView(v){view=v;sel.clear();load(1)}
+async function load(p){
+  view.page=p;$('#out').innerHTML='<p class="mute">Loading…</p>';
+  try{const r=await view.fetch(p);Object.assign(view,{items:r.items,last:r.last,next:r.next});draw()}
+  catch(err){$('#out').innerHTML=`<p style="color:var(--red)">Search failed: ${esc(err.message)}. Check your connection and try again.</p>`}
+}
+function draw(){
+  const v=view;let h='';
+  if(v.title||v.back)h+=`<div class="row">${v.back?'<button id="back">← Back</button>':''}<b>${esc(v.title||'')}</b>${v.pick&&v.back?'<button id="massadd">Mass add whole title</button>':''}${v.pick?`<button id="all">Select page</button><button id="none">Clear page</button><button id="addsel" ${sel.size?'':'disabled'}>Add selected (${sel.size})</button>`:''}</div>`;
+  if(!v.items.length)h+='<p class="mute">Nothing found.</p>';
+  else if(v.type==='list')h+='<div class="shows">'+v.items.map((s,j)=>`<button class="bar" data-j="${j}">${s.thumb?`<img src="${esc(s.thumb)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(s.label)} <span class="mute">${esc(s.sub||'')}</span></span></button>`).join('')+'</div>';
+  else{
+    if(v.pick)h+='<p class="mute" style="margin:0 0 8px">Click characters to select them. Selections stay when you change pages.</p>';
+    h+='<div class="g8">'+v.items.map((c,i)=>{
+      const have=inPool(c.id);
+      return `<div class="card pick-card ${sel.has(c.id)&&!have?'sel':''}" data-i="${i}" style="${have?'opacity:.4':''}">
+      <img ${IMG(c)} alt="" referrerpolicy="no-referrer">
+      <div class="t">${esc(c.name)}<small>${have?'In pool':esc(c.src)}</small></div></div>`}).join('')+'</div>';
+  }
+  h+=`<div class="pager"><button id="prev" ${v.page>1?'':'disabled'}>← Prev</button><span class="mute">Page ${v.page}${v.last?' of '+v.last:''}</span><button id="next" ${v.next?'':'disabled'}>Next →</button></div>`;
+  $('#out').innerHTML=h;
+}
+$('#out').onclick=e=>{
+  if(!view)return;
+  const jb=e.target.closest('[data-j]');if(jb){view.items[+jb.dataset.j].open();return}
+  const card=e.target.closest('[data-i]');
+  if(card){
+    const c=view.items[+card.dataset.i];if(inPool(c.id))return;
+    if(view.pick){sel.has(c.id)?sel.delete(c.id):sel.set(c.id,c)}else add(c);
+    renderPool();syncCards()
+    return;
+  }
+  const a=e.target.id;
+  if(a==='prev')load(view.page-1);
+  else if(a==='next')load(view.page+1);
+  else if(a==='back'){const b=view.back;view=b;sel.clear();load(b.page)}
+  else if(a==='all'){view.items.forEach(c=>{if(!inPool(c.id))sel.set(c.id,c)});syncCards()}
+  else if(a==='none'){view.items.forEach(c=>sel.delete(c.id));syncCards()}
+  else if(a==='massadd')massAdd();
+  else if(a==='addsel'){sel.forEach(add);sel.clear();renderPool();syncCards()}
+};
+
+function syncCards(){
+  document.querySelectorAll('#out [data-i]').forEach(n=>{
+    const c=view.items[+n.dataset.i],have=inPool(c.id);
+    n.classList.toggle('sel',sel.has(c.id)&&!have);n.style.opacity=have?'.4':'';
+    n.querySelector('small').textContent=have?'In pool':c.src;
+  });
+  const ab=$('#addsel');if(ab){ab.disabled=!sel.size;ab.textContent=`Add selected (${sel.size})`}
+}
+async function massAdd(){
+  const v=view,b=$('#massadd');b.disabled=true;let all=[],p=1;
+  try{for(;;){b.textContent=`Loading page ${p}${v.last?' of '+v.last:''}…`;const r=await v.fetch(p);all=all.concat(r.items);if(r.last)v.last=r.last;if(!r.next||p>200)break;p++}}
+  catch(e){alert('Stopped early ('+e.message+'). Using what was loaded.')}
+  const fresh=all.filter(c=>!inPool(c.id));
+  if(fresh.length&&confirm(`Add ${fresh.length} characters from ${v.title}?`)){fresh.forEach(add);renderPool()}
+  if(view===v){b.textContent='Mass add whole title';b.disabled=false;syncCards()}
+}
+/* AniList */
+const aChar=c=>({id:String(c.id),name:c.name.full,img:c.image.large,src:c.media?.nodes[0]?.title.romaji||''});
+function openShow(s,back){
+  const v={type:'chars',pick:true,title:s.label,back,fetch:async p=>{
+    const d=await gql(`query($id:Int,$p:Int){Media(id:$id){characters(page:$p,perPage:24,sort:FAVOURITES_DESC){pageInfo{lastPage hasNextPage} nodes{id name{full} image{large}}}}}`,{id:s.id,p});
+    const c=d.Media.characters;
+    return{items:c.nodes.map(n=>({...aChar(n),src:s.label})),last:c.pageInfo.lastPage,next:c.pageInfo.hasNextPage};
+  }};
+  const prev=view;v.back=prev;view=v;sel.clear();load(1);
+}
+/* ACDB: Anime Characters Database (gacha/game characters) */
+let acdbBase=null;
+async function acdb(qs){
+  const bases=acdbBase?[acdbBase]:['https://www.animecharactersdatabase.com/api_series_characters.php?','http://localhost:8787/?'];
+  for(const b of bases){
+    try{const j=await(await fetch(b+qs)).json();acdbBase=b;return j}catch(e){}
+  }
+  throw new Error('ACDB blocked the request from the browser. Start the helper with "node acdb-proxy.js" and search again');
+}
+function paged(loadAll,size){
+  let all=null;
+  return async p=>{all??=await loadAll();return{items:all.slice((p-1)*size,p*size),last:Math.max(1,Math.ceil(all.length/size)),next:p*size<all.length}};
+}
+const acChar=(c,src)=>{const t=c.character_image||c.character_thumb||c.thumbnail||c.image||'';const f=t.replace('/thumbs/200/','/').replace('/thumbs/','/');return{id:'ac'+c.id,name:c.name,img:f,fb:f!==t?t:'',src:src||c.anime_name||''}};
+function openAcTitle(s,back){
+  view={type:'chars',pick:true,title:s.label,back,fetch:paged(async()=>((await acdb('anime_id='+s.id)).characters||[]).map(c=>acChar(c,s.label)),24)};
+  sel.clear();load(1);
+}
+
+function doSearch(){
+  const q=$('#q').value.trim(),m=MODE();if(!q)return;
+  if(m==='char')setView({type:'chars',pick:false,fetch:async p=>{
+    const d=await gql(`query($s:String,$p:Int){Page(page:$p,perPage:24){pageInfo{lastPage hasNextPage} characters(search:$s,sort:SEARCH_MATCH){id name{full} image{large} media(perPage:1){nodes{title{romaji}}}}}}`,{s:q,p});
+    const P=d.Page;return{items:P.characters.map(aChar),last:P.pageInfo.lastPage,next:P.pageInfo.hasNextPage};
+  }});
+  else if(m==='show')setView({type:'list',fetch:async p=>{
+    const d=await gql(`query($s:String,$p:Int){Page(page:$p,perPage:8){pageInfo{lastPage hasNextPage} media(search:$s,sort:SEARCH_MATCH){id title{romaji} format coverImage{medium}}}}`,{s:q,p});
+    const P=d.Page,self=view;
+    return{items:P.media.map(x=>({id:x.id,label:x.title.romaji,sub:x.format||'',thumb:x.coverImage.medium,open(){openShow(this,self)}})),last:P.pageInfo.lastPage,next:P.pageInfo.hasNextPage};
+  }});
+  else if(m==='acchar')setView({type:'chars',pick:false,fetch:paged(async()=>((await acdb('character_q='+encodeURIComponent(q))).search_results||[]).map(c=>acChar(c)),24)});
+  else{
+    const f=paged(async()=>(await acdb('anime_q='+encodeURIComponent(q))).search_results||[],8);
+    setView({type:'list',fetch:async p=>{
+      const r=await f(p),self=view;
+      r.items=r.items.map(x=>({id:x.anime_id,label:x.anime_name,sub:'',thumb:x.anime_image,open(){openAcTitle(this,self)}}));
+      return r;
+    }});
+  }
+}
+$('#go').onclick=doSearch;$('#q').onkeydown=e=>{if(e.key==='Enter')doSearch()};
+
+$('#ca').onclick=()=>{
+  const name=$('#cn').value.trim(),img=$('#ci').value.trim();
+  if(!name||!img){alert('Add a name and an image URL.');return}
+  add({id:'c'+Date.now(),name,img,src:$('#cs').value.trim()});
+  ['#cn','#ci','#cs'].forEach(s=>$(s).value='');renderPool();
+};
+
+/* ---------- ranking ---------- */
+let A=null,B=null;
+const key=(a,b)=>[a.id,b.id].sort().join('|');
+function closure(){
+  const ids=new Set(S.pool.map(c=>c.id)),memo={};
+  const dfs=id=>{if(memo[id])return memo[id];const s=memo[id]=new Set();
+    for(const k of S.beats[id]||[])if(ids.has(k)){s.add(k);dfs(k).forEach(x=>s.add(x))}return s};
+  const L={};S.pool.forEach(c=>{L[c.id]=0;dfs(c.id)});
+  S.pool.forEach(c=>memo[c.id].forEach(k=>{if(L[k]!==undefined)L[k]++}));
+  return{D:memo,sc:c=>memo[c.id].size-L[c.id]};
+}
+/* fast mode: merge sort. Everyone is paired up first, then sorted pairs merge into groups of 4, 8, 16...
+   (front card of each side gets compared, the winner's next card steps up). Earlier answers also rule out pairs. */
+const hash=s=>{let x=2166136261;for(const ch of s)x=Math.imul(x^ch.charCodeAt(0),16777619);return x>>>0};
+function fastPair(){
+  const P=[...S.pool].sort((a,b)=>hash(a.id)-hash(b.id)),n=P.length;if(n<2)return null;
+  const{D}=closure(),srt=l=>l.sort((a,b)=>D[b.id].size-D[a.id].size);
+  for(let s=1;s<n;s*=2){
+    const pend=[];let rem=0;
+    for(let st=0;st<n;st+=2*s){
+      const Lr=srt(P.slice(st,st+s)),Rr=srt(P.slice(st+s,st+2*s));
+      let i=0,j=0,q=null;
+      while(i<Lr.length&&j<Rr.length){
+        const a=Lr[i],b=Rr[j];
+        if(D[a.id].has(b.id))i++;else if(D[b.id].has(a.id))j++;else if(played.has(key(a,b)))i++;else{q=[a,b];break}
+      }
+      if(q){pend.push(q);rem+=Lr.length+Rr.length-i-j-1}
+    }
+    if(pend.length){
+      const last=new Set(A&&B?[A.id,B.id]:[]);let best=null,bs=1e9;
+      for(const q of pend){const v=q[0].n+q[1].n+(last.has(q[0].id)||last.has(q[1].id)?10:0)+Math.random()*.5;if(v<bs){bs=v;best=q}}
+      for(let t=s*2;t<n;t*=2)rem+=n-Math.ceil(n/(2*t));
+      return{pair:Math.random()<.5?best:[best[1],best[0]],left:rem};
+    }
+  }
+  return null;
+}
+/* slow mode: closest scores first, every pair gets compared once */
+function slowPair(){
+  const order=[...S.pool].sort((x,y)=>x.n-y.n||Math.random()-.5);
+  const n=S.pool.length,total=n*(n-1)/2;
+  for(const a of order){
+    const opts=S.pool.filter(o=>o!==a&&!played.has(key(a,o)));
+    if(opts.length){
+      opts.sort((x,y)=>(Math.abs(x.elo-a.elo)+Math.random()*60)-(Math.abs(y.elo-a.elo)+Math.random()*60));
+      let left=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(!played.has(key(S.pool[i],S.pool[j])))left++;
+      return{pair:Math.random()<.5?[a,opts[0]]:[opts[0],a],left};
+    }
+  }
+  return null;
+}
+function nextPair(){
+  $('#slow').checked=S.slow;$('#uc').textContent=hist.length;
+  const d=$('#duel');
+  if(S.pool.length<2){A=B=null;d.innerHTML='<p class="mute">Add at least 2 characters to your pool first.</p>';return}
+  let r=S.slow?slowPair():fastPair();
+  if(force){const a=S.pool.find(c=>c.id===force[0]),b=S.pool.find(c=>c.id===force[1]);force=null;if(a&&b)r={pair:[a,b],left:r?r.left:0}}
+  if(!r){A=B=null;show('res');return}
+  const pa=A,pb=B;
+  if(pa&&(r.pair[1].id===pa.id||(pb&&r.pair[0].id===pb.id)))r.pair=[r.pair[1],r.pair[0]];
+  [A,B]=r.pair;
+  if(!$('#iml'))buildDuel();
+  setSide('l',A);setSide('r',B);
+  setTimeout(lookahead,0);
+  $('#info').textContent=(S.slow?r.left+' pairs left':'~'+r.left+' comparisons left (estimate)')+' · ← left, → right, T tie, Shift+←/→ remove left/right, U undo';
+}
+/* load the images for both possible next questions while you're still deciding */
+function lookahead(){
+  if(S.slow||!A||!B)return;
+  try{[[A.id,B.id],[B.id,A.id]].forEach(([w,l])=>{
+    const arr=(S.beats[w]??=[]);arr.push(l);
+    try{const r=fastPair();if(r)r.pair.forEach(c=>preload(c,true))}finally{arr.pop()}
+  })}catch(e){}
+}
+function buildDuel(){
+  $('#duel').innerHTML=`<div class="duel">${['l','r'].map(s=>`<div class="side"><img id="im${s}" decoding="sync" alt="" referrerpolicy="no-referrer"><h3 id="nm${s}"></h3><div class="mute" id="sr${s}"></div>
+    <button class="pick" data-a="${s}">${s==='l'?'← This one':'This one →'}</button>
+    <button class="rm" data-a="r${s}">Remove from pool</button></div>`).join('')}</div>
+    <div class="mid"><button data-a="t">Tie (T)</button></div><p class="mute" id="info" style="text-align:center"></p>`;
+}
+function setSide(s,c){
+  const im=$('#im'+s);
+  if(im.dataset.cur!==c.id){im.dataset.cur=c.id;im.onerror=null;delete im.dataset.fb;im.src=c.img;if(c.fb){im.dataset.fb=c.fb;im.onerror=()=>fbk(im)}}
+  im.alt=c.name;$('#nm'+s).textContent=c.name;$('#sr'+s).textContent=c.src;
+}
+function result(score){
+  pushH({t:'r',a:A.id,b:B.id,ea:A.elo,na:A.n,eb:B.elo,nb:B.n,k:key(A,B),e:score===1?[A.id,B.id]:score===0?[B.id,A.id]:null});
+  const ea=1/(1+10**((B.elo-A.elo)/400));
+  A.elo+=32*(score-ea);B.elo+=32*((1-score)-(1-ea));
+  A.n++;B.n++;played.add(key(A,B));
+  if(score===1)(S.beats[A.id]??=[]).push(B.id);
+  else if(score===0)(S.beats[B.id]??=[]).push(A.id);
+  save();nextPair();
+}
+function act(a){
+  if(!A)return;
+  if(a==='l')result(1);else if(a==='r')result(0);else if(a==='t')result(.5);
+  else if(a==='rl'||a==='rr'){removeChar(a==='rl'?A:B,[A,B]);renderPool();nextPair()}
+}
+function undo(){
+  const h=hist.pop();if(!h)return;
+  if(h.t==='r'){
+    const a=S.pool.find(c=>c.id===h.a),b=S.pool.find(c=>c.id===h.b);
+    if(a){a.elo=h.ea;a.n=h.na}if(b){b.elo=h.eb;b.n=h.nb}
+    played.delete(h.k);
+    if(h.e){const l=S.beats[h.e[0]],i=l?l.lastIndexOf(h.e[1]):-1;if(i>=0)l.splice(i,1)}
+    force=[h.a,h.b];
+  }else{
+    S.pool.splice(Math.min(h.i,S.pool.length),0,h.c);S.beats=JSON.parse(h.b);force=h.pair;renderPool();
+  }
+  save();show('rank');
+}
+$('#undo').onclick=$('#undo2').onclick=undo;
+$('#duel').onclick=e=>{const a=e.target.dataset.a;if(a)act(a)};
+$('#slow').onchange=e=>{S.slow=e.target.checked;save();nextPair()};
+document.onkeydown=e=>{
+  if($('#rank').classList.contains('hide')||/INPUT|SELECT/.test(document.activeElement.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if(e.key.toLowerCase()==='u'){undo();return}
+  if(e.shiftKey&&e.key==='ArrowLeft'){act('rl');return}
+  if(e.shiftKey&&e.key==='ArrowRight'){act('rr');return}
+  if(e.key==='ArrowLeft')act('l');else if(e.key==='ArrowRight')act('r');else if(e.key.toLowerCase()==='t')act('t');
+};
+
+/* ---------- results ---------- */
+function ranked(){
+  if(S.slow)return[...S.pool].sort((a,b)=>b.elo-a.elo);
+  const{sc}=closure();
+  return[...S.pool].sort((a,b)=>(sc(b)-sc(a))||(b.elo-a.elo));
+}
+let rp=1;
+function renderRes(){
+  const r=ranked(),pages=1+Math.ceil(Math.max(0,r.length-10)/10);
+  rp=Math.min(Math.max(1,rp),pages);let h='';
+  const rm=c=>`<button class="rmb" data-rm="${esc(c.id)}" title="Remove from pool">✕</button>`;
+  if(rp===1&&r.length){
+    const P=[[1,'#c9d1e0','80px'],[0,'#ffc857','112px'],[2,'#d99058','56px']];
+    h+='<div class="podium">'+P.filter(x=>r[x[0]]).map(([i,col,ht])=>{const c=r[i];
+      return `<div class="pod" style="--c:${col};--h:${ht}"><img ${IMG(c)} alt="" referrerpolicy="no-referrer"><b>${esc(c.name)}</b><small class="mute">${esc(c.src)}</small>${rm(c)}<div class="step">${i+1}</div></div>`}).join('')+'</div>';
+  }
+  const lo=rp===1?3:10+(rp-2)*10,hi=rp===1?10:lo+10;
+  h+=r.slice(lo,hi).map((c,i)=>`<div class="res"><div class="n">#${lo+1+i}</div><img ${IMG(c)} alt="" referrerpolicy="no-referrer"><div><b>${esc(c.name)}</b><br><small>${esc(c.src)} · ${c.n} matchups</small></div>${rm(c)}</div>`).join('');
+  if(pages>1)h+=`<div class="pager"><button id="rprev" ${rp>1?'':'disabled'}>← Prev</button><span class="mute">Page ${rp} of ${pages}</span><button id="rnext" ${rp<pages?'':'disabled'}>Next →</button></div>`;
+  $('#list').innerHTML=h||'<p class="mute">No characters yet.</p>';
+}
+$('#list').onclick=e=>{
+  const id=e.target.dataset.rm;
+  if(id){const c=S.pool.find(x=>x.id===id);if(c){removeChar(c,null);renderPool();renderRes()}return}
+  if(e.target.id==='rprev'){rp--;renderRes()}else if(e.target.id==='rnext'){rp++;renderRes()}
+};
+$('#copy').onclick=()=>{
+  const t=ranked().map((c,i)=>`#${i+1} ${c.name}${c.src?' ('+c.src+')':''}`).join('\n');
+  navigator.clipboard?.writeText(t).then(()=>{$('#copy').textContent='Copied!';setTimeout(()=>$('#copy').textContent='Copy list',1500)});
+};
+$('#rst').onclick=()=>{
+  if(confirm('Reset all scores and start ranking from scratch? Your pool stays.')){
+    S.pool.forEach(c=>{c.elo=1000;c.n=0});S.beats={};hist=[];rp=1;played.clear();save();renderRes();
+  }
+};
+function dl(name,obj){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const cmp=()=>({played:[...played],beats:S.beats});
+$('#xp').onclick=()=>dl('anime-ranker-pool.json',{app:'anime-ranker',type:'pool',version:1,exportedAt:new Date().toISOString(),count:S.pool.length,pool:S.pool,comparisons:cmp()});
+$('#xr').onclick=()=>{
+  const N=+$('#xn').value,r=ranked(),top=N?r.slice(0,N):r;
+  const o={app:'anime-ranker',type:'ranking',version:1,exportedAt:new Date().toISOString(),mode:S.slow?'slow':'fast',shown:top.length,total:r.length,
+    ranking:top.map((c,i)=>({rank:i+1,id:c.id,name:c.name,from:c.src,image:c.img,fb:c.fb||'',matchups:c.n,score:Math.round(c.elo)}))};
+  if($('#xc').checked)o.comparisons=cmp();
+  dl(N?`anime-ranking-top${N}.json`:'anime-ranking-all.json',o);
+};
+$('#ip').onclick=()=>$('#ipf').click();
+$('#ipf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());let n=0;
+    (j.pool||j.ranking||[]).forEach(c=>{
+      const id=String(c.id??'');if(!id||!c.name||inPool(id))return;
+      S.pool.push({id,name:c.name,img:c.img||c.image||'',fb:c.fb||'',src:c.src||c.from||'',elo:c.elo??1000,n:c.n??0});n++;
+    });
+    const m=j.comparisons;
+    if(m){(m.played||[]).forEach(k=>played.add(k));for(const k in m.beats||{})S.beats[k]=[...new Set([...(S.beats[k]||[]),...m.beats[k]])]}
+    S.pool.forEach(preload);renderPool();alert(`Imported ${n} characters.`);
+  }catch(err){alert('Could not read that file: '+err.message)}
+  e.target.value='';
+};
+S.pool.forEach(preload);renderPool();
+</script>
+</body>
+</html>
